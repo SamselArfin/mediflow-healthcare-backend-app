@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { BigNumber } from '@prisma/orm-postgres/runtime';
 import * as bcrypt from 'bcryptjs';
 import { db } from './db.js';
 
@@ -78,7 +79,7 @@ async function main() {
       specialization: 'Cardiology',
       qualification: 'MBBS, FCPS (Cardiology)',
       registration_no: 'BMDC-A-45210',
-      consultation_fee: 1000 as any,
+      consultation_fee: new BigNumber('1000.00'),
       phone: '+8801811000001',
       email: 'ayesha@mediflow.com',
       is_active: true,
@@ -107,7 +108,7 @@ async function main() {
       name: 'Complete Blood Count (CBC)',
       category: 'Hematology',
       description: 'Full blood panel test',
-      price: 650 as any,
+      price: new BigNumber('650.00'),
       is_active: true,
     });
   }

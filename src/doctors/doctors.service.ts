@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { BigNumber } from '@prisma/orm-postgres/runtime';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateDoctorDto, UpdateDoctorDto } from './dto/doctors.dto.js';
 
@@ -14,7 +15,10 @@ export class DoctorsService {
       specialization: dto.specialization ?? null,
       qualification: dto.qualification ?? null,
       registration_no: dto.registration_no ?? null,
-      consultation_fee: (dto.consultation_fee ?? null) as any,
+      consultation_fee:
+        dto.consultation_fee !== undefined
+          ? new BigNumber(dto.consultation_fee)
+          : null,
       phone: dto.phone ?? null,
       email: dto.email ?? null,
       is_active: dto.is_active ?? true,
@@ -46,7 +50,11 @@ export class DoctorsService {
 
   async update(id: number, dto: UpdateDoctorDto) {
     await this.findOne(id);
-    await this.prisma.orm.Doctor.where({ id }).updateAll(dto as any);
+    const data: Record<string, any> = { ...dto };
+    if (dto.consultation_fee !== undefined) {
+      data.consultation_fee = new BigNumber(dto.consultation_fee);
+    }
+    await this.prisma.orm.Doctor.where({ id }).updateAll(data);
     return this.findOne(id);
   }
 

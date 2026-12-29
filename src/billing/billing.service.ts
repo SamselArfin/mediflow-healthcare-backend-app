@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { BigNumber } from '@prisma/orm-postgres/runtime';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateInvoiceDto, CreatePaymentDto } from './dto/billing.dto.js';
 
@@ -25,9 +26,9 @@ export class BillingService {
       appointment_id: dto.appointment_id ?? null,
       lab_order_id: dto.lab_order_id ?? null,
       invoice_number: invoiceNumber,
-      total_amount: dto.total_amount as any,
-      discount: discount as any,
-      payable_amount: payableAmount as any,
+      total_amount: new BigNumber(dto.total_amount),
+      discount: new BigNumber(discount),
+      payable_amount: new BigNumber(payableAmount),
       payment_status: payableAmount === 0 ? 'PAID' : 'UNPAID',
     });
 
@@ -90,7 +91,7 @@ export class BillingService {
 
     const payment = await this.prisma.orm.Payment.create({
       invoice_id: dto.invoice_id,
-      amount: dto.amount as any,
+      amount: new BigNumber(dto.amount),
       payment_method: dto.payment_method ?? 'CASH',
       transaction_id: dto.transaction_id ?? null,
       payment_date: new Date(),

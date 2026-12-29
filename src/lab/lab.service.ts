@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { BigNumber } from '@prisma/orm-postgres/runtime';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   CreateLabOrderDto,
@@ -16,7 +17,7 @@ export class LabService {
       name: dto.name,
       category: dto.category ?? null,
       description: dto.description ?? null,
-      price: dto.price as any,
+      price: new BigNumber(dto.price),
       is_active: dto.is_active ?? true,
     });
   }
@@ -29,7 +30,11 @@ export class LabService {
     const existing = await this.prisma.orm.LabTest.where({ id }).first();
     if (!existing) throw new NotFoundException(`LabTest #${id} not found`);
 
-    await this.prisma.orm.LabTest.where({ id }).updateAll(dto as any);
+    const data: Record<string, any> = { ...dto };
+    if (dto.price !== undefined) {
+      data.price = new BigNumber(dto.price);
+    }
+    await this.prisma.orm.LabTest.where({ id }).updateAll(data);
     return this.prisma.orm.LabTest.where({ id }).first();
   }
 
