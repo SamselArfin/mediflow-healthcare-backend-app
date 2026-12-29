@@ -7,7 +7,17 @@ async function main() {
   const orm = db.orm.public;
 
   // 1. Seed Roles
-  const roleNames = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'LAB_TECH', 'PATIENT'];
+  const roleNames = [
+    'ADMIN',
+    'SUPER_ADMIN',
+    'RECEPTIONIST',
+    'DOCTOR',
+    'LAB_TECH',
+    'LAB_TECHNICIAN',
+    'LAB_REVIEWER',
+    'ACCOUNTANT',
+    'PATIENT',
+  ];
   const roleMap = new Map<string, number>();
   for (const name of roleNames) {
     let role = await orm.Role.where({ name }).first();
@@ -40,14 +50,17 @@ async function main() {
     });
   }
 
-  // 3. Seed Demo Users
-  const passwordHash = await bcrypt.hash('StrongPass123!', 10);
+  // 3. Seed Demo Users (password: mediflow123)
+  const passwordHash = await bcrypt.hash('mediflow123', 10);
   const demoUsers = [
     { name: 'Admin User', email: 'admin@mediflow.com', role: 'ADMIN', branch_id: branch1.id },
-    { name: 'Dr. Ayesha Rahman', email: 'ayesha@mediflow.com', role: 'DOCTOR', branch_id: branch1.id },
-    { name: 'Receptionist Karim', email: 'reception@mediflow.com', role: 'RECEPTIONIST', branch_id: branch1.id },
-    { name: 'Lab Tech Nadia', email: 'lab@mediflow.com', role: 'LAB_TECH', branch_id: branch1.id },
-    { name: 'Rahim Uddin', email: 'patient@mediflow.com', role: 'PATIENT', branch_id: branch1.id },
+    { name: 'Super Admin', email: 'admin@mediflow.health', role: 'SUPER_ADMIN', branch_id: branch1.id },
+    { name: 'Receptionist', email: 'reception@mediflow.health', role: 'RECEPTIONIST', branch_id: branch1.id },
+    { name: 'Dr. Ayesha Rahman', email: 'doctor@mediflow.health', role: 'DOCTOR', branch_id: branch1.id },
+    { name: 'Lab Tech', email: 'labtech@mediflow.health', role: 'LAB_TECHNICIAN', branch_id: branch1.id },
+    { name: 'Lab Reviewer', email: 'reviewer@mediflow.health', role: 'LAB_REVIEWER', branch_id: branch1.id },
+    { name: 'Accountant', email: 'accounts@mediflow.health', role: 'ACCOUNTANT', branch_id: branch1.id },
+    { name: 'Patient Demo', email: 'patient@mediflow.health', role: 'PATIENT', branch_id: branch1.id },
   ];
 
   const userMap = new Map<string, number>();
@@ -64,6 +77,10 @@ async function main() {
       await orm.UserRole.create({
         user_id: user.id,
         role_id: roleMap.get(u.role)!,
+      });
+    } else {
+      await orm.User.where({ id: user.id }).updateAll({
+        password: passwordHash,
       });
     }
     userMap.set(u.email, user.id);
