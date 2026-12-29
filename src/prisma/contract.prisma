@@ -1,0 +1,248 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+model Branch {
+  id         Int                 @id @default(autoincrement())
+  name       Varchar(150)
+  address    Text?
+  phone      Varchar(20)?
+  email      Varchar(150)?
+  is_active  Boolean?            @default(true)
+  created_at DateTime?           @default(now()) @onCreate(now())
+  updated_at temporal.UpdatedAt?
+
+  users        User[]
+  doctors      Doctor[]
+  appointments Appointment[]
+  lab_orders   LabOrder[]
+  invoices     Invoice[]
+
+  @@map("branches")
+}
+
+model User {
+  id         Int                 @id @default(autoincrement())
+  branch_id  Int?
+  name       Varchar(150)
+  email      Varchar(150)        @unique
+  phone      Varchar(20)?
+  password   Varchar(255)
+  status     Varchar(30)?        @default("ACTIVE")
+  created_at DateTime?           @default(now()) @onCreate(now())
+  updated_at temporal.UpdatedAt?
+
+  branch             Branch?    @relation(fields: [branch_id], references: [id])
+  user_roles         UserRole[]
+  doctor             Doctor?
+  ordered_lab_orders LabOrder[] @relation("LabOrderOrderedBy")
+
+  @@map("users")
+}
+
+model Role {
+  id          Int         @id @default(autoincrement())
+  name        Varchar(50) @unique
+  description Text?
+
+  user_roles UserRole[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  id      Int @id @default(autoincrement())
+  user_id Int
+  role_id Int
+
+  user User @relation(fields: [user_id], references: [id])
+  role Role @relation(fields: [role_id], references: [id])
+
+  @@unique([user_id, role_id])
+  @@map("user_roles")
+}
+
+model Doctor {
+  id               Int                      @id @default(autoincrement())
+  branch_id        Int
+  user_id          Int?                     @unique
+  name             Varchar(150)
+  specialization   Varchar(150)?
+  qualification    Varchar(255)?
+  registration_no  Varchar(100)?
+  consultation_fee NumericBigNumber(10, 2)?
+  phone            Varchar(20)?
+  email            Varchar(150)?
+  is_active        Boolean?                 @default(true)
+  created_at       DateTime?                @default(now()) @onCreate(now())
+  updated_at       temporal.UpdatedAt?
+
+  branch        Branch         @relation(fields: [branch_id], references: [id])
+  user          User?          @relation(fields: [user_id], references: [id])
+  appointments  Appointment[]
+  prescriptions Prescription[]
+
+  @@map("doctors")
+}
+
+model Patient {
+  id                Int                 @id @default(autoincrement())
+  name              Varchar(150)
+  gender            Varchar(20)?
+  date_of_birth     Date?
+  blood_group       Varchar(10)?
+  phone             Varchar(20)?
+  email             Varchar(150)?
+  address           Text?
+  emergency_contact Varchar(20)?
+  created_at        DateTime?           @default(now()) @onCreate(now())
+  updated_at        temporal.UpdatedAt?
+
+  appointments  Appointment[]
+  prescriptions Prescription[]
+  lab_orders    LabOrder[]
+  invoices      Invoice[]
+
+  @@map("patients")
+}
+
+model Appointment {
+  id               Int                 @id @default(autoincrement())
+  branch_id        Int
+  patient_id       Int
+  doctor_id        Int
+  appointment_date Date
+  appointment_time Time
+  status           Varchar(30)?        @default("PENDING")
+  reason           Text?
+  created_at       DateTime?           @default(now()) @onCreate(now())
+  updated_at       temporal.UpdatedAt?
+
+  branch        Branch         @relation(fields: [branch_id], references: [id])
+  patient       Patient        @relation(fields: [patient_id], references: [id])
+  doctor        Doctor         @relation(fields: [doctor_id], references: [id])
+  prescriptions Prescription[]
+  lab_orders    LabOrder[]
+  invoices      Invoice[]
+
+  @@map("appointments")
+}
+
+model Prescription {
+  id             Int       @id @default(autoincrement())
+  appointment_id Int
+  doctor_id      Int
+  patient_id     Int
+  diagnosis      Text?
+  advice         Text?
+  notes          Text?
+  created_at     DateTime? @default(now()) @onCreate(now())
+
+  appointment Appointment        @relation(fields: [appointment_id], references: [id])
+  doctor      Doctor             @relation(fields: [doctor_id], references: [id])
+  patient     Patient            @relation(fields: [patient_id], references: [id])
+  items       PrescriptionItem[]
+
+  @@map("prescriptions")
+}
+
+model PrescriptionItem {
+  id              Int          @id @default(autoincrement())
+  prescription_id Int
+  medicine_name   Varchar(150)
+  dosage          Varchar(100)?
+  frequency       Varchar(100)?
+  duration        Varchar(100)?
+  instructions    Text?
+
+  prescription Prescription @relation(fields: [prescription_id], references: [id])
+
+  @@map("prescription_items")
+}
+
+model LabTest {
+  id          Int                     @id @default(autoincrement())
+  name        Varchar(150)
+  category    Varchar(100)?
+  description Text?
+  price       NumericBigNumber(10, 2)
+  is_active   Boolean?                @default(true)
+
+  lab_order_items LabOrderItem[]
+
+  @@map("lab_tests")
+}
+
+model LabOrder {
+  id             Int          @id @default(autoincrement())
+  branch_id      Int
+  patient_id     Int
+  appointment_id Int?
+  ordered_by     Int?
+  order_date     DateTime?
+  status         Varchar(30)? @default("PENDING")
+  created_at     DateTime?    @default(now()) @onCreate(now())
+
+  branch          Branch         @relation(fields: [branch_id], references: [id])
+  patient         Patient        @relation(fields: [patient_id], references: [id])
+  appointment     Appointment?   @relation(fields: [appointment_id], references: [id])
+  ordered_by_user User?          @relation("LabOrderOrderedBy", fields: [ordered_by], references: [id])
+  items           LabOrderItem[]
+  invoices        Invoice[]
+
+  @@map("lab_orders")
+}
+
+model LabOrderItem {
+  id            Int                     @id @default(autoincrement())
+  lab_order_id  Int
+  lab_test_id   Int
+  price         NumericBigNumber(10, 2)
+  result        Text?
+  result_status Varchar(30)?            @default("PENDING")
+  report_date   DateTime?
+
+  lab_order LabOrder @relation(fields: [lab_order_id], references: [id])
+  lab_test  LabTest  @relation(fields: [lab_test_id], references: [id])
+
+  @@map("lab_order_items")
+}
+
+model Invoice {
+  id             Int                      @id @default(autoincrement())
+  branch_id      Int
+  patient_id     Int
+  appointment_id Int?
+  lab_order_id   Int?
+  invoice_number Varchar(100)             @unique
+  total_amount   NumericBigNumber(12, 2)
+  discount       NumericBigNumber(12, 2)? @default(0)
+  payable_amount NumericBigNumber(12, 2)
+  payment_status Varchar(30)?             @default("UNPAID")
+  created_at     DateTime?                @default(now()) @onCreate(now())
+
+  branch      Branch       @relation(fields: [branch_id], references: [id])
+  patient     Patient      @relation(fields: [patient_id], references: [id])
+  appointment Appointment? @relation(fields: [appointment_id], references: [id])
+  lab_order   LabOrder?    @relation(fields: [lab_order_id], references: [id])
+  payments    Payment[]
+
+  @@map("invoices")
+}
+
+model Payment {
+  id             Int                     @id @default(autoincrement())
+  invoice_id     Int
+  amount         NumericBigNumber(12, 2)
+  payment_method Varchar(50)?
+  transaction_id Varchar(150)?
+  payment_date   DateTime?
+  status         Varchar(30)?            @default("PENDING")
+
+  invoice Invoice @relation(fields: [invoice_id], references: [id])
+
+  @@map("payments")
+}
