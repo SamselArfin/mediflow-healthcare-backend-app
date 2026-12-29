@@ -31,7 +31,7 @@ export class RegisterDto {
   @MaxLength(20)
   phone?: string;
 
-  @ApiPropertyOptional({ example: 1 })
+  @ApiPropertyOptional({ description: 'Optional branch ID (omit if no branch exists yet)' })
   @IsOptional()
   @IsInt()
   branch_id?: number;
@@ -55,4 +55,22 @@ export class LoginDto {
   @IsString()
   @MinLength(6)
   password!: string;
+}
+
+export class ForgotPasswordDto {
+  @ApiProperty({ example: 'ayesha@mediflow.com' })
+  @IsEmail()
+  email!: string;
+}
+
+export class ResetPasswordDto {
+  @ApiProperty({ example: 'ayesha@mediflow.com' })
+  @IsEmail()
+  email!: string;
+
+  @ApiProperty({ example: 'NewStrongPass123!', minLength: 6, maxLength: 100 })
+  @IsString()
+  @MinLength(6)
+  @MaxLength(100)
+  new_password!: string;
 }

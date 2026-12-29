@@ -11,6 +11,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './auth/guards/roles.guard.js';
 import { BillingModule } from './billing/billing.module.js';
 import { BranchesModule } from './branches/branches.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 import { DoctorsModule } from './doctors/doctors.module.js';
 import { LabModule } from './lab/lab.module.js';
 import { PatientsModule } from './patients/patients.module.js';
@@ -45,6 +46,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PrescriptionsModule,
     LabModule,
     BillingModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [
